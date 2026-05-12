@@ -1,0 +1,447 @@
+# Mamicar Cyber & Accessories — POS System Prompt
+## Laravel + PHP + MySQL · Full Stack
+
+---
+
+## PROJECT OVERVIEW
+
+Build a complete, production-ready **Point of Sale (POS) system** for **Mamicar Cyber & Accessories**, a cyber café and accessories shop based in Kenya. The system handles two types of users — an Admin and Attendants — and manages both physical accessories sales and cyber services. All monetary values are in **Kenyan Shillings (KSh)**. Payments are processed via **M-Pesa STK Push (Safaricom Daraja API)** or cash.
+
+---
+
+## TECH STACK
+
+| Layer | Technology |
+|---|---|
+| Backend Framework | Laravel 11 (PHP 8.2+) |
+| Frontend Templating | Blade + Alpine.js |
+| Styling | Tailwind CSS |
+| Database | MySQL 8.0 |
+| Authentication | Laravel custom PIN-based auth (no email/password) |
+| Payments | Safaricom Daraja API v2 (STK Push) |
+| PDF/Reports | Laravel DomPDF or Barryvdh/DomPDF |
+| Real-time | Laravel Echo + Pusher (for M-Pesa callback) |
+| Queues | Laravel Queues (for M-Pesa background processing) |
+
+---
+
+## BRANDING & DESIGN
+
+- **Business Name:** MAMICAR
+- **Tagline:** Cyber & Accessories
+- **Logo:** Bold "M" letter mark in red, with MAMICAR in white beside it
+- **Color Palette:**
+  - Background: `#080000` (near-black with red tint)
+  - Primary Red: `#dc2626`
+  - Hover Red: `#ef4444`
+  - Cards/Surfaces: `#120000`
+  - Borders: `#2a0808`
+  - Primary Text: `#ffffff`
+  - Muted Text: `#6b2020`
+- **Typography:** Syne (headings, UI) + DM Mono (prices, codes, refs)
+- **Theme:** Dark, bold, high-contrast. Red is the only accent color. White text on dark backgrounds. No green, blue, or other accent colors anywhere in the UI.
+
+---
+
+## DATABASE SCHEMA
+
+Create the following MySQL tables via Laravel migrations:
+
+### `users`
+```
+id, name, role (enum: admin|attendant), pin (4-digit hashed), 
+is_active (bool), created_at, updated_at
+```
+
+### `products` (accessories stock)
+```
+id, name, category, buying_price (decimal 10,2), 
+selling_price (decimal 10,2), quantity (int), 
+low_stock_threshold (int, default 3),
+created_at, updated_at
+```
+
+### `services` (cyber services — seeded, not user-editable)
+```
+id, name, category, price_per_unit (decimal 10,2), 
+unit (varchar: page|piece|set|hour), icon (varchar), 
+is_active (bool), created_at, updated_at
+```
+
+### `transactions`
+```
+id, reference (varchar, unique), attendant_id (FK users),
+payment_method (enum: cash|mpesa), mpesa_ref (varchar, nullable),
+mpesa_phone (varchar, nullable), subtotal (decimal 10,2),
+total (decimal 10,2), profit (decimal 10,2),
+status (enum: pending|completed|failed, default completed),
+notes (text, nullable), created_at, updated_at
+```
+
+### `transaction_items`
+```
+id, transaction_id (FK), item_type (enum: product|service),
+item_id (int), item_name (varchar), quantity (int),
+unit_price (decimal 10,2), buying_price (decimal 10,2, nullable),
+subtotal (decimal 10,2), created_at, updated_at
+```
+
+### `mpesa_callbacks`
+```
+id, transaction_id (FK, nullable), checkout_request_id (varchar),
+merchant_request_id (varchar), result_code (int),
+result_desc (varchar), mpesa_receipt (varchar, nullable),
+phone (varchar), amount (decimal 10,2), 
+raw_payload (json), created_at, updated_at
+```
+
+---
+
+## DATABASE SEEDERS
+
+Seed the following on fresh install:
+
+### Default Users
+```php
+Admin:     name="Admin",         pin="1234", role="admin"
+Attendant: name="Jane Wanjiku",  pin="0000", role="attendant"
+```
+
+### Default Products (Accessories)
+```
+USB Flash 16GB        | Storage     | Buy: 350  | Sell: 600  | Qty: 10
+Type-C Cable 1m       | Cables      | Buy: 120  | Sell: 250  | Qty: 20
+Earphones             | Audio       | Buy: 200  | Sell: 450  | Qty: 15
+Phone Case            | Accessories | Buy: 80   | Sell: 200  | Qty: 30
+Screen Protector      | Accessories | Buy: 50   | Sell: 150  | Qty: 25
+Power Bank 10000mAh   | Power       | Buy: 1200 | Sell: 2200 | Qty: 8
+OTG Adapter           | Cables      | Buy: 80   | Sell: 200  | Qty: 12
+Wireless Mouse        | Peripherals | Buy: 550  | Sell: 1100 | Qty: 5
+HDMI Cable 2m         | Cables      | Buy: 300  | Sell: 650  | Qty: 7
+USB Hub 4-Port        | Peripherals | Buy: 400  | Sell: 850  | Qty: 6
+```
+
+### Cyber Services (Fixed — not editable from UI)
+```
+Print B&W          | Printing    | KSh 10  per page
+Print Color        | Printing    | KSh 30  per page
+Scanning           | Scanning    | KSh 20  per page
+Photocopy          | Photocopy   | KSh 5   per page
+Typing / CV        | Typing      | KSh 50  per page
+Lamination A4      | Lamination  | KSh 100 per piece
+Lamination A5      | Lamination  | KSh 70  per piece
+Passport Photo Set | Photos      | KSh 200 per set (4 prints)
+Passport Photo x1  | Photos      | KSh 60  per piece
+```
+
+---
+
+## AUTHENTICATION
+
+- No email/password. Use a **PIN-based login** system.
+- Login screen shows all active users as selectable cards (name + role icon).
+- Clicking a user card shows a **numeric PIN pad (0–9, backspace, cancel)**.
+- PIN is 4 digits. On correct PIN → redirect to role-based dashboard.
+- On wrong PIN → shake animation + "Wrong PIN. Try again." error, auto-clear after 1 second.
+- PIN is stored hashed using `bcrypt` in the database.
+- Laravel session-based auth. Session expires after 8 hours of inactivity.
+- Guard: custom `pin` guard. Middleware: `auth`, `role:admin`, `role:attendant`.
+
+**Routes:**
+```
+GET  /              → Login screen
+POST /login         → Authenticate PIN
+POST /logout        → Destroy session
+GET  /admin/*       → Admin routes (role:admin middleware)
+GET  /pos           → Attendant POS (role:attendant middleware)
+```
+
+---
+
+## ADMIN PANEL
+
+URL prefix: `/admin`
+
+Persistent left sidebar with:
+- Mamicar logo + "Admin Panel" label
+- Nav items: Dashboard, Stock, Reports, Staff
+- Bottom: "Signed in as Admin" + Logout button
+
+### 1. Dashboard (`/admin/dashboard`)
+
+Four stat cards at the top:
+- **Today's Revenue** — sum of completed transactions today
+- **Today's Profit** — sum of profit from today's transactions
+- **Monthly Revenue** — sum of completed transactions this month
+- **Low Stock Items** — count of products where quantity ≤ low_stock_threshold (shown in red if > 0)
+
+Below stat cards:
+- **Recent Transactions table** — last 10 transactions: Date/Time, Attendant, Method (M-Pesa badge or Cash badge), Ref, Total
+- **Low Stock Alert panel** — list of products at or below threshold, shown with badge (red) if any exist
+
+### 2. Stock Management (`/admin/stock`)
+
+- Search bar to filter by product name or category
+- "Add Product" button → opens modal
+- Products table with columns: Product, Category, Buying Price, Selling Price, Profit/Unit (with % margin), Stock (badge: red ≤3, orange ≤8, green >8), Actions (Edit, Delete)
+- **Add/Edit Modal** fields: Product name, Category, Buying price (KSh), Selling price (KSh), Quantity
+- Live profit preview inside modal: "Profit per unit: KSh X · Y% margin" when both prices are filled
+- Delete: soft delete (set quantity to 0, mark inactive) — do not permanently delete
+- All stock changes are immediate (no page reload — use Livewire or Alpine + AJAX)
+
+### 3. Reports (`/admin/reports`)
+
+Toggle between **Daily** and **Monthly** views.
+
+Filter controls:
+- Daily: date picker (default today)
+- Monthly: month/year picker (default current month)
+
+Four summary stat cards: Revenue, Profit, M-Pesa count, Cash count.
+
+Transactions table columns: Date & Time, Attendant, Items Sold (comma-separated), Method, M-Pesa Ref, Total, Profit
+
+Table footer row: TOTALS for Revenue and Profit columns.
+
+**Export:** "Export PDF" button — generates a downloadable PDF report for the selected period using DomPDF. PDF includes Mamicar header, period, summary cards, and full transactions table.
+
+### 4. Staff Management (`/admin/staff`)
+
+- List all users as cards: avatar icon, name, role, masked PIN (●●●●)
+- "Add Attendant" button → modal with: Full name, 4-digit PIN, Confirm PIN fields
+- "Remove" button on attendant cards (cannot remove admin accounts)
+- Edit PIN option (admin can reset any attendant's PIN)
+
+---
+
+## ATTENDANT PANEL (POS Till)
+
+URL: `/pos`
+
+**Layout:** Full-screen split layout, no scrolling on outer container.
+- Top bar: Mamicar logo, attendant name, current date, Logout button
+- Left section (flex: 1, scrollable): Product/Service grid
+- Right section (fixed 300px width): Cart + Checkout
+
+### Left — Product Grid
+
+Two tabs:
+1. **📦 Accessories** — grid of product cards
+2. **🖨️ Cyber Services** — grid of service cards
+
+**Accessory card** shows: icon, name, category, selling price (red), stock count. Cards with qty = 0 are greyed out and unclickable.
+
+**Service card** shows: emoji icon, name, category, price per unit.
+
+Clicking any card adds it to the cart (or increments qty if already in cart).
+
+### Right — Cart
+
+- Header: "🛒 Current Sale" + item count
+- Cart items list: name, × remove button, qty (− number +), line total in red
+- Empty state: cart icon + "Tap items to add to sale"
+- Footer: TOTAL (large, red, DM Mono font)
+- When cart has items, show:
+  - "📱 Pay via M-Pesa" button (dark green `#006533`)
+  - "💵 Cash Payment" button (dark red outline)
+  - "🗑 Clear Sale" ghost button
+
+---
+
+## PAYMENT FLOWS
+
+### Cash Payment Modal
+- Shows amount due (large, red)
+- Input: "Amount tendered (KSh)"
+- Live change calculation: green "Change to give: KSh X" or red "Still needed: KSh X"
+- "Confirm Sale" button (disabled until tendered ≥ total)
+- On confirm: record transaction, deduct stock, show success toast, clear cart
+
+### M-Pesa STK Push Modal
+
+**Stage 1 — Input:**
+- Phone number input (pre-filled with "07")
+- Info note: "Customer will receive a prompt to enter their M-Pesa PIN"
+- "Send Prompt →" button
+
+**Stage 2 — Sending:**
+- Spinner + "Sending STK Push..." + "Connecting to Safaricom"
+
+**Stage 3 — Waiting:**
+- Spinning red circle border
+- "Prompt sent to 07XX XXX XXX"
+- "Waiting for customer to enter PIN..."
+- Live countdown timer (30s)
+- "Do not close this window" (pulsing)
+
+**Stage 4a — Success:**
+- Green checkmark circle
+- "Payment Received!" in green
+- M-Pesa transaction code (DM Mono, large)
+- "✅ Complete Sale" button (dark green)
+
+**Stage 4b — Failed:**
+- ❌ icon
+- "Payment Not Completed"
+- "Retry" and "Cancel" buttons
+
+**Backend M-Pesa Flow:**
+1. POST `/api/mpesa/initiate` → calls Daraja STK Push API
+2. Laravel stores `checkout_request_id` in session/cache
+3. Daraja calls back to `POST /api/mpesa/callback` (public, no auth)
+4. Callback updates `mpesa_callbacks` table + transaction status
+5. Frontend polls `GET /api/mpesa/status/{checkoutRequestId}` every 3 seconds
+6. On confirmed payment → complete transaction in DB, deduct stock
+
+---
+
+## SAFARICOM DARAJA API INTEGRATION
+
+Environment variables in `.env`:
+```
+MPESA_ENV=sandbox                    # or production
+MPESA_CONSUMER_KEY=your_key
+MPESA_CONSUMER_SECRET=your_secret
+MPESA_SHORTCODE=your_shortcode
+MPESA_PASSKEY=your_passkey
+MPESA_CALLBACK_URL=https://yourdomain.com/api/mpesa/callback
+MPESA_STK_TYPE=CustomerPayBillOnline # or CustomerBuyGoodsOnline
+```
+
+Create a `MpesaService` class in `app/Services/MpesaService.php`:
+- `getAccessToken()` — OAuth token from Daraja
+- `initiateSTKPush(phone, amount, reference, description)` — triggers prompt
+- `validateCallback(payload)` — verifies callback authenticity
+
+Handle phone number formatting: convert `07XXXXXXXX` → `2547XXXXXXXX`.
+
+---
+
+## API ROUTES (for frontend AJAX)
+
+```
+POST /api/mpesa/initiate             → Trigger STK push
+POST /api/mpesa/callback             → Daraja callback (public)
+GET  /api/mpesa/status/{requestId}   → Poll payment status
+GET  /api/products                   → All active products (for POS)
+POST /api/transactions               → Save completed transaction
+```
+
+---
+
+## BUSINESS LOGIC RULES
+
+1. Stock is only deducted for **product** (accessory) sales, not services.
+2. Stock deduction happens only after transaction status is `completed`.
+3. Profit for accessories = `(selling_price - buying_price) × quantity`.
+4. Profit for services = `price × quantity` (no buying cost).
+5. A transaction with M-Pesa starts as `pending` and becomes `completed` on successful callback.
+6. Failed M-Pesa transactions are recorded as `failed` — stock is NOT deducted.
+7. Cash transactions are always immediately `completed`.
+8. Admin cannot be deleted or have role changed from the UI.
+9. Low stock threshold is per-product (default 3). Admin can edit it on the stock management page.
+10. All timestamps in `Africa/Nairobi` timezone. Set `APP_TIMEZONE=Africa/Nairobi` in `.env`.
+
+---
+
+## FILE & FOLDER STRUCTURE
+
+```
+mamicar-pos/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Auth/LoginController.php
+│   │   │   ├── Admin/DashboardController.php
+│   │   │   ├── Admin/StockController.php
+│   │   │   ├── Admin/ReportsController.php
+│   │   │   ├── Admin/StaffController.php
+│   │   │   ├── POS/TransactionController.php
+│   │   │   └── API/MpesaController.php
+│   │   └── Middleware/
+│   │       └── RoleMiddleware.php
+│   ├── Models/
+│   │   ├── User.php
+│   │   ├── Product.php
+│   │   ├── Service.php
+│   │   ├── Transaction.php
+│   │   ├── TransactionItem.php
+│   │   └── MpesaCallback.php
+│   └── Services/
+│       └── MpesaService.php
+├── database/
+│   ├── migrations/
+│   └── seeders/
+│       ├── DatabaseSeeder.php
+│       ├── UserSeeder.php
+│       ├── ProductSeeder.php
+│       └── ServiceSeeder.php
+├── resources/
+│   └── views/
+│       ├── layouts/
+│       │   ├── app.blade.php         (base layout)
+│       │   ├── admin.blade.php       (admin sidebar layout)
+│       │   └── pos.blade.php         (full-screen POS layout)
+│       ├── auth/
+│       │   └── login.blade.php
+│       ├── admin/
+│       │   ├── dashboard.blade.php
+│       │   ├── stock.blade.php
+│       │   ├── reports.blade.php
+│       │   └── staff.blade.php
+│       └── pos/
+│           └── index.blade.php
+├── routes/
+│   ├── web.php
+│   └── api.php
+└── .env
+```
+
+---
+
+## SETUP COMMANDS
+
+```bash
+# 1. Create project
+composer create-project laravel/laravel mamicar-pos
+cd mamicar-pos
+
+# 2. Install dependencies
+composer require barryvdh/laravel-dompdf
+npm install -D tailwindcss @tailwindcss/forms alpinejs
+npx tailwindcss init
+
+# 3. Configure .env (DB, M-Pesa, timezone)
+
+# 4. Run migrations and seeders
+php artisan migrate --seed
+
+# 5. Start development
+php artisan serve
+npm run dev
+```
+
+---
+
+## ADDITIONAL REQUIREMENTS
+
+- All forms use CSRF protection (`@csrf`)
+- Flash messages for success/error on all CRUD operations
+- Responsive enough to work on a tablet (the POS till may be on a tablet)
+- Print receipt option: after completing a sale, offer a "Print Receipt" button that opens a print-friendly view (black text on white, no dark backgrounds)
+- The POS page auto-refreshes product stock counts every 60 seconds (in case admin updates stock while attendant is on the till)
+- No JavaScript frameworks (no React, Vue). Use Alpine.js for interactivity and Blade for templating.
+- No pagination on reports — load all results for the selected period (daily/monthly volumes are manageable)
+- Input all phone numbers without country code, auto-format to `2547XXXXXXXX` on the backend
+
+---
+
+## WHAT NOT TO BUILD (OUT OF SCOPE FOR V1)
+
+- Customer accounts or loyalty program
+- Multi-branch support
+- Online ordering
+- Inventory purchase orders
+- Barcode scanning
+- User activity logs / audit trail
+- Email or SMS notifications (beyond M-Pesa prompt)
