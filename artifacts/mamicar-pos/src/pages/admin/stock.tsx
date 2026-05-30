@@ -20,8 +20,16 @@ type Tab = "products" | "services";
 // ─── UNITS for cyber services ────────────────────────────────────────────────
 const UNIT_OPTIONS = ["hour", "page", "session", "print", "job", "scan", "copy"];
 
+function getInitialTab(): Tab {
+  if (typeof window !== "undefined") {
+    const p = new URLSearchParams(window.location.search).get("tab");
+    if (p === "services") return "services";
+  }
+  return "products";
+}
+
 export default function Stock() {
-  const [tab, setTab] = useState<Tab>("products");
+  const [tab, setTab] = useState<Tab>(getInitialTab);
 
   return (
     <AdminLayout>

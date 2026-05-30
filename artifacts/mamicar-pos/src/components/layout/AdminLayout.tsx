@@ -1,7 +1,7 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { LayoutDashboard, Package, FileText, Users, LogOut } from "lucide-react";
+import { LayoutDashboard, Package, Monitor, FileText, Users, LogOut } from "lucide-react";
 
 export function AdminLayout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
@@ -13,7 +13,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   const navItems = [
     { href: "/admin/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-    { href: "/admin/stock", icon: Package, label: "Stock" },
+    { href: "/admin/stock?tab=products", icon: Package, label: "Accessories" },
+    { href: "/admin/stock?tab=services", icon: Monitor, label: "Services" },
     { href: "/admin/reports", icon: FileText, label: "Reports" },
     { href: "/admin/staff", icon: Users, label: "Staff" },
   ];
@@ -33,7 +34,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
         <nav className="flex-1 px-4 py-4 space-y-2">
           {navItems.map((item) => {
-            const isActive = location === item.href;
+            const itemPath = item.href.split("?")[0];
+            const itemParam = new URLSearchParams(item.href.split("?")[1] ?? "").get("tab");
+            const fullSearch = typeof window !== "undefined" ? window.location.search : "";
+            const currentTab = new URLSearchParams(fullSearch).get("tab");
+            const isActive = itemParam
+              ? location === itemPath && currentTab === itemParam
+              : location === itemPath;
             const Icon = item.icon;
             
             return (
