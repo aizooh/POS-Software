@@ -141,6 +141,49 @@ export const ListServicesResponseItem = zod.object({
 export const ListServicesResponse = zod.array(ListServicesResponseItem);
 
 /**
+ * @summary Create a new cyber service
+ */
+export const CreateServiceBody = zod.object({
+  name: zod.string(),
+  category: zod.string(),
+  pricePerUnit: zod.number(),
+  unit: zod.string(),
+  icon: zod.string().optional(),
+});
+
+/**
+ * @summary Update a cyber service
+ */
+export const UpdateServiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateServiceBody = zod.object({
+  name: zod.string(),
+  category: zod.string(),
+  pricePerUnit: zod.number(),
+  unit: zod.string(),
+  icon: zod.string().optional(),
+});
+
+export const UpdateServiceResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  category: zod.string(),
+  pricePerUnit: zod.number(),
+  unit: zod.string(),
+  icon: zod.string(),
+  isActive: zod.boolean(),
+});
+
+/**
+ * @summary Delete (deactivate) a cyber service
+ */
+export const DeleteServiceParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
  * @summary List transactions with optional date filtering
  */
 export const ListTransactionsQueryParams = zod.object({

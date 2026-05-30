@@ -201,6 +201,65 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Service"
+    post:
+      operationId: createService
+      tags: [services]
+      summary: Create a new cyber service
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceInput"
+      responses:
+        "201":
+          description: Service created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+
+  /services/{id}:
+    put:
+      operationId: updateService
+      tags: [services]
+      summary: Update a cyber service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceInput"
+      responses:
+        "200":
+          description: Service updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "404":
+          description: Service not found
+    delete:
+      operationId: deleteService
+      tags: [services]
+      summary: Delete (deactivate) a cyber service
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Service deleted
+        "404":
+          description: Service not found
 
   # TRANSACTIONS
   /transactions:
@@ -566,6 +625,21 @@ components:
           type: string
         isActive:
           type: boolean
+
+    ServiceInput:
+      type: object
+      required: [name, category, pricePerUnit, unit]
+      properties:
+        name:
+          type: string
+        category:
+          type: string
+        pricePerUnit:
+          type: number
+        unit:
+          type: string
+        icon:
+          type: string
 
     TransactionItem:
       type: object

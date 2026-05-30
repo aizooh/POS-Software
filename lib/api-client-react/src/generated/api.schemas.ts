@@ -92,6 +92,14 @@ export interface Service {
   isActive: boolean;
 }
 
+export interface ServiceInput {
+  name: string;
+  category: string;
+  pricePerUnit: number;
+  unit: string;
+  icon?: string;
+}
+
 export type TransactionItemItemType =
   (typeof TransactionItemItemType)[keyof typeof TransactionItemItemType];
 

@@ -26,6 +26,7 @@ export * from "./productInput";
 export * from "./productUpdate";
 export * from "./reportSummary";
 export * from "./service";
+export * from "./serviceInput";
 export * from "./staffInput";
 export * from "./transaction";
 export * from "./transactionInput";
