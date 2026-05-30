@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { Loader2, DollarSign, TrendingUp, AlertTriangle, Activity } from "lucide-react";
+import { Loader2, DollarSign, TrendingUp, AlertTriangle, Activity, Banknote, Smartphone } from "lucide-react";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats();
@@ -28,6 +28,7 @@ export default function Dashboard() {
           <p className="text-muted-foreground mt-2">Overview of today's performance and alerts.</p>
         </div>
 
+        {/* Row 1: Revenue overview */}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="bg-card border-border">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -38,6 +39,9 @@ export default function Dashboard() {
               <div className="text-2xl font-bold font-mono text-primary">
                 KSh {stats?.todayRevenue.toLocaleString() || 0}
               </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {(stats?.cashCount ?? 0) + (stats?.mpesaCount ?? 0)} transaction{((stats?.cashCount ?? 0) + (stats?.mpesaCount ?? 0)) !== 1 ? "s" : ""} today
+              </p>
             </CardContent>
           </Card>
           <Card className="bg-card border-border">
@@ -71,6 +75,38 @@ export default function Dashboard() {
               <div className={`text-2xl font-bold font-mono ${(stats?.lowStockCount || 0) > 0 ? 'text-primary' : 'text-foreground'}`}>
                 {stats?.lowStockCount || 0}
               </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Row 2: Payment method breakdown */}
+        <div className="grid gap-4 md:grid-cols-2">
+          <Card className="bg-card border-border">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">Cash Collections (Today)</CardTitle>
+              <Banknote className="w-4 h-4 text-primary" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-mono text-primary">
+                KSh {stats?.cashRevenue.toLocaleString() || 0}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {stats?.cashCount ?? 0} cash transaction{(stats?.cashCount ?? 0) !== 1 ? "s" : ""}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="bg-card border-border">
+            <CardHeader className="flex flex-row items-center justify-between pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">M-Pesa Collections (Today)</CardTitle>
+              <Smartphone className="w-4 h-4 text-green-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-3xl font-bold font-mono text-green-500">
+                KSh {stats?.mpesaRevenue.toLocaleString() || 0}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {stats?.mpesaCount ?? 0} M-Pesa transaction{(stats?.mpesaCount ?? 0) !== 1 ? "s" : ""}
+              </p>
             </CardContent>
           </Card>
         </div>

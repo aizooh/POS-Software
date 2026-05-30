@@ -80,6 +80,13 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
   const todayProfit = todayTxs.reduce((sum, t) => sum + parseFloat(t.profit), 0);
   const monthlyRevenue = monthlyTxs.reduce((sum, t) => sum + parseFloat(t.total), 0);
 
+  const cashTxs = todayTxs.filter((t) => t.paymentMethod === "cash");
+  const mpesaTxs = todayTxs.filter((t) => t.paymentMethod === "mpesa");
+  const cashRevenue = cashTxs.reduce((sum, t) => sum + parseFloat(t.total), 0);
+  const mpesaRevenue = mpesaTxs.reduce((sum, t) => sum + parseFloat(t.total), 0);
+  const cashCount = cashTxs.length;
+  const mpesaCount = mpesaTxs.length;
+
   const allProducts = await db.select().from(productsTable).where(eq(productsTable.isActive, true));
   const lowStockCount = allProducts.filter((p) => p.quantity <= p.lowStockThreshold).length;
 
@@ -110,6 +117,10 @@ router.get("/dashboard/stats", async (req, res): Promise<void> => {
     todayProfit,
     monthlyRevenue,
     lowStockCount,
+    cashRevenue,
+    mpesaRevenue,
+    cashCount,
+    mpesaCount,
     recentTransactions,
   });
 });

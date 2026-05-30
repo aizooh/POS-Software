@@ -12,5 +12,9 @@ export interface DashboardStats {
   todayProfit: number;
   monthlyRevenue: number;
   lowStockCount: number;
+  cashRevenue: number;
+  mpesaRevenue: number;
+  cashCount: number;
+  mpesaCount: number;
   recentTransactions: Transaction[];
 }

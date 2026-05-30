@@ -301,6 +301,10 @@ export const GetDashboardStatsResponse = zod.object({
   todayProfit: zod.number(),
   monthlyRevenue: zod.number(),
   lowStockCount: zod.number(),
+  cashRevenue: zod.number(),
+  mpesaRevenue: zod.number(),
+  cashCount: zod.number(),
+  mpesaCount: zod.number(),
   recentTransactions: zod.array(
     zod.object({
       id: zod.number(),
