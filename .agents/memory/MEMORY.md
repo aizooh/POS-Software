@@ -1,0 +1,4 @@
+- [Catalog setup](catalog-setup.md) — all catalog: refs in pkg.json need entries in pnpm-workspace.yaml; versions must be accurate or install fails
+- [Api-server esbuild](api-server-esbuild.md) — use packages:"external" in build.mjs to avoid pino-pretty worker thread path breakage
+- [Vite workspace aliases](vite-workspace-aliases.md) — composite libs with emitDeclarationOnly need Vite resolve.aliases pointing to .ts source
+- [Api-server artifact registration](api-server-artifact.md) — write artifact.toml via bash then call verifyAndReplaceArtifactToml to register /api routing

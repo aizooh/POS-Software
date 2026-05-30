@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Mamicar POS"
+version = "1.0.0"
+id = "artifacts/mamicar-pos"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21717
+
+[services.development]
+run = "pnpm --filter @workspace/mamicar-pos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/mamicar-pos", "run", "build" ]
+publicDir = "artifacts/mamicar-pos/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21717"
+BASE_PATH = "/"

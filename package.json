@@ -1,0 +1,12 @@
+{
+  "name": "mamicar-pos-workspace",
+  "private": true,
+  "scripts": {
+    "typecheck:libs": "tsc --build",
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter './artifacts/**' run typecheck"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "prettier": "^3.5.3"
+  }
+}
