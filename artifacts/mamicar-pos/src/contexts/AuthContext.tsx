@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { useGetCurrentUser, useLogout } from "@workspace/api-client-react";
-import type { User } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { User } from "@workspace/api-client-react";
 import { useLocation } from "wouter";
 
 interface AuthContextType {
@@ -16,11 +16,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [, setLocation] = useLocation();
 
-  const { data: fetchedUser, isLoading, error } = useGetCurrentUser({
-    query: {
-      retry: false,
-    }
-  });
+  const { data: fetchedUser, isLoading, error } = useGetCurrentUser();
 
   const logoutMutation = useLogout();
 

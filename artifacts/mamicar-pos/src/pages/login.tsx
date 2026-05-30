@@ -3,7 +3,7 @@ import { useLocation } from "wouter";
 import { useListAuthUsers, useLogin } from "@workspace/api-client-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { User as UserIcon, ShieldAlert, Loader2 } from "lucide-react";
-import type { AuthUser } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { AuthUser } from "@workspace/api-client-react";
 
 export default function Login() {
   const [location, setLocation] = useLocation();

@@ -32,12 +32,7 @@ function ProtectedRoute({ component: Component, adminOnly = false }: { component
     } else if (!isLoading && user && adminOnly && user.role !== 'admin') {
       setLocation("/pos");
     } else if (!isLoading && user && !adminOnly && user.role !== 'attendant') {
-      // Admin trying to access POS could be allowed or blocked. 
-      // The instructions say: "POS route redirects to / if not attendant". 
-      // If admin needs to access pos, we should let them or redirect. Based on prompt: "POS route redirects to / if not attendant"
-      if (user.role !== 'attendant') {
-        setLocation("/admin/dashboard");
-      }
+      setLocation("/admin/dashboard");
     }
   }, [user, isLoading, adminOnly, setLocation]);
 

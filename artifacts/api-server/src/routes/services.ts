@@ -1,17 +1,9 @@
 import { Router, type IRouter } from "express";
 import { db, servicesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { z } from "zod/v4";
+import { CreateServiceBody, UpdateServiceBody, UpdateServiceParams, DeleteServiceParams } from "@workspace/api-zod";
 
 const router: IRouter = Router();
-
-const serviceInputSchema = z.object({
-  name: z.string().min(1),
-  category: z.string().min(1),
-  pricePerUnit: z.number().positive(),
-  unit: z.string().min(1),
-  icon: z.string().optional(),
-});
 
 function formatService(s: typeof servicesTable.$inferSelect) {
   return {
@@ -36,9 +28,9 @@ router.get("/services", async (req, res): Promise<void> => {
 });
 
 router.post("/services", async (req, res): Promise<void> => {
-  const parsed = serviceInputSchema.safeParse(req.body);
+  const parsed = CreateServiceBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid input", details: parsed.error.issues });
+    res.status(400).json({ error: "Invalid input" });
     return;
   }
 
@@ -59,19 +51,19 @@ router.post("/services", async (req, res): Promise<void> => {
 });
 
 router.put("/services/:id", async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id);
-  if (isNaN(id)) {
+  const params = UpdateServiceParams.safeParse(req.params);
+  if (!params.success) {
     res.status(400).json({ error: "Invalid id" });
     return;
   }
 
-  const parsed = serviceInputSchema.safeParse(req.body);
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid input", details: parsed.error.issues });
+  const body = UpdateServiceBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Invalid input" });
     return;
   }
 
-  const { name, category, pricePerUnit, unit, icon } = parsed.data;
+  const { name, category, pricePerUnit, unit, icon } = body.data;
   const [updated] = await db
     .update(servicesTable)
     .set({
@@ -81,7 +73,7 @@ router.put("/services/:id", async (req, res): Promise<void> => {
       unit,
       icon: icon ?? "monitor",
     })
-    .where(eq(servicesTable.id, id))
+    .where(eq(servicesTable.id, params.data.id))
     .returning();
 
   if (!updated) {
@@ -93,8 +85,8 @@ router.put("/services/:id", async (req, res): Promise<void> => {
 });
 
 router.delete("/services/:id", async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id);
-  if (isNaN(id)) {
+  const params = DeleteServiceParams.safeParse(req.params);
+  if (!params.success) {
     res.status(400).json({ error: "Invalid id" });
     return;
   }
@@ -102,7 +94,7 @@ router.delete("/services/:id", async (req, res): Promise<void> => {
   const [deleted] = await db
     .update(servicesTable)
     .set({ isActive: false })
-    .where(eq(servicesTable.id, id))
+    .where(eq(servicesTable.id, params.data.id))
     .returning();
 
   if (!deleted) {

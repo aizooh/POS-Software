@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Search, Edit2, Trash2, Loader2, Package, Monitor } from "lucide-react";
-import type { Product, Service } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Product, Service } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 type Tab = "products" | "services";

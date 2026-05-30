@@ -16,9 +16,7 @@ export default function Reports() {
 
   const params = view === 'daily' ? { date } : { month };
   
-  const { data: report, isLoading } = useGetReportSummary(params, {
-    query: { keepPreviousData: true }
-  });
+  const { data: report, isLoading } = useGetReportSummary(params);
 
   return (
     <AdminLayout>

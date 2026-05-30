@@ -41,7 +41,7 @@ import type {
   TransactionInputPaymentMethod,
   TransactionItemInputItemType,
   MpesaStatusResponseStatus
-} from "@workspace/api-client-react/src/generated/api.schemas";
+} from "@workspace/api-client-react";
 
 interface CartItem extends TransactionItemInput {
   maxQuantity?: number;
@@ -56,9 +56,7 @@ export default function POS() {
   const [time, setTime] = useState(new Date());
   
   // Data Fetching
-  const { data: products } = useListProducts(undefined, {
-    query: { refetchInterval: 60000 }
-  });
+  const { data: products } = useListProducts();
   const { data: services } = useListServices();
   
   const createTransaction = useCreateTransaction();
@@ -94,8 +92,9 @@ export default function POS() {
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-    if (mpesaStage === 3 && checkoutRequestId) {
-      pollIntervalRef.current = setInterval(async () => {
+    if (mpesaStage !== 3 || !checkoutRequestId) return;
+
+    pollIntervalRef.current = setInterval(async () => {
         try {
           const res = await queryClient.fetchQuery({
             queryKey: getGetMpesaStatusQueryKey(checkoutRequestId),
@@ -117,26 +116,25 @@ export default function POS() {
         } catch (e) {
           console.error("Polling error", e);
         }
-      }, 3000);
+    }, 3000);
 
-      const countdownTimer = setInterval(() => {
-        setCountdown(prev => {
-          if (prev <= 1) {
-            clearInterval(pollIntervalRef.current!);
-            clearInterval(countdownTimer);
-            setMpesaResult('failed');
-            setMpesaStage(4);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+    const countdownTimer = setInterval(() => {
+      setCountdown(prev => {
+        if (prev <= 1) {
+          clearInterval(pollIntervalRef.current!);
+          clearInterval(countdownTimer);
+          setMpesaResult('failed');
+          setMpesaStage(4);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
-      return () => {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-        clearInterval(countdownTimer);
-      };
-    }
+    return () => {
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+      clearInterval(countdownTimer);
+    };
   }, [mpesaStage, checkoutRequestId, queryClient]);
 
 
