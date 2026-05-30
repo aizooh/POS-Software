@@ -88,7 +88,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold font-mono text-primary">
-                KSh {stats?.cashRevenue.toLocaleString() || 0}
+                KSh {(stats?.cashRevenue ?? 0).toLocaleString()}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {stats?.cashCount ?? 0} cash transaction{(stats?.cashCount ?? 0) !== 1 ? "s" : ""}
@@ -102,7 +102,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-bold font-mono text-green-500">
-                KSh {stats?.mpesaRevenue.toLocaleString() || 0}
+                KSh {(stats?.mpesaRevenue ?? 0).toLocaleString()}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {stats?.mpesaCount ?? 0} M-Pesa transaction{(stats?.mpesaCount ?? 0) !== 1 ? "s" : ""}
