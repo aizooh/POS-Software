@@ -15,3 +15,5 @@ externalPort = 3000
 expertMode = true
 
 [workflows]
+
+[nix]
